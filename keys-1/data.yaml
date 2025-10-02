@@ -1,0 +1,14 @@
+names:
+- kunci_kos
+- kunci_motor
+- kunci_pagar
+nc: 3
+roboflow:
+  license: CC BY 4.0
+  project: keys-8royn-eh0be
+  url: https://universe.roboflow.com/object-detection-okna9/keys-8royn-eh0be/dataset/1
+  version: 1
+  workspace: object-detection-okna9
+test: ../test/images
+train: keys-1/train/images
+val: keys-1/valid/images

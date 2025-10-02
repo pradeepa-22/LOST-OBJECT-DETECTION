@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Lost Object Finder (main.py wrapper)</title>
+	<style>
+		body{font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin:24px;}
+		.card{border:1px solid #ddd; border-radius:8px; padding:16px; margin-bottom:16px;}
+		.row{display:flex; gap:16px; flex-wrap:wrap}
+		.col{flex:1 1 320px}
+		img{max-width:100%; height:auto; border:1px solid #eee; border-radius:6px}
+		label{display:block; font-weight:600; margin:6px 0}
+		button{padding:10px 16px; background:#1f6feb; color:white; border:none; border-radius:6px; cursor:pointer}
+		button:disabled{opacity:.6; cursor:not-allowed}
+		.table{width:100%; border-collapse: collapse; font-size:14px}
+		.table th,.table td{border:1px solid #e5e7eb; padding:6px 8px}
+		.badge{display:inline-block; padding:2px 6px; background:#eef2ff; color:#3730a3; border-radius:4px}
+	</style>
+</head>
+<body>
+	<h2>Lost Object Finder</h2>
+	<p>Upload the lost object's image and a video</p>
+
+	<div class="card">
+		<form id="uploadForm">
+			<div class="row">
+				<div class="col">
+					<label>Query image</label>
+					<input type="file" name="query_image" accept="image/*" required />
+				</div>
+				<div class="col">
+					<label>Video</label>
+					<input type="file" name="video" accept="video/*" required />
+				</div>
+				<div class="col">
+					<label>Weights <span class="badge">best.pt</span></label>
+					<input type="file" name="weights" accept=".pt" />
+				</div>
+			</div>
+			<div style="margin-top:12px">
+				<button type="submit" id="submitBtn">Run</button>
+			</div>
+		</form>
+	</div>
+
+	<div id="results" class="card" style="display:none">
+		<h3>Results</h3>
+		<p><strong>Best Similarity Score</strong>: <span id="bestSim">-</span></p>
+		<p><strong>Last Seen Time (seconds)</strong>: <span id="lastSeen">-</span></p>
+		<p><strong>Total Matches Found</strong>: <span id="totalMatches">-</span></p>
+		<p><strong>Processing Time</strong>: <span id="procTime">-</span>s</p>
+		<p><strong>Presence Decision</strong>: <span id="presence">-</span>
+			<small>(verification score: <span id="vscore">-</span>, color: <span id="vcolor">-</span>, ORB: <span id="vorb">-</span>)</small>
+		</p>
+		<div class="row">
+			<div class="col">
+				<h4>Query Image</h4>
+				<img id="queryImg" alt="Query" />
+			</div>
+			<div class="col">
+				<h4>Best Match Snapshot</h4>
+				<img id="bestImg" alt="Best" />
+			</div>
+		</div>
+		<div style="margin-top:12px">
+			<a id="downloadVideo" href="#" style="display:none">Download Annotated Video</a>
+			&nbsp;&nbsp;
+			<a id="downloadBest" href="#" style="display:none">Download Best Snapshot</a>
+		</div>
+		<div style="margin-top:16px">
+			<h4>All Matches (first 500)</h4>
+			<table class="table" id="matchesTable">
+				<thead>
+					<tr>
+						<th>Time (s)</th>
+						<th>Confidence</th>
+						<th>Class</th>
+						<th>Similarity</th>
+						<th>Color Similarity</th>
+						<th>Snapshot</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+
+	<script>
+	const form = document.getElementById('uploadForm');
+	const submitBtn = document.getElementById('submitBtn');
+	const results = document.getElementById('results');
+	const bestSim = document.getElementById('bestSim');
+	const lastSeen = document.getElementById('lastSeen');
+	const totalMatches = document.getElementById('totalMatches');
+	const procTime = document.getElementById('procTime');
+	const queryImg = document.getElementById('queryImg');
+	const bestImg = document.getElementById('bestImg');
+	const downloadVideo = document.getElementById('downloadVideo');
+	const downloadBest = document.getElementById('downloadBest');
+	const matchesTableBody = document.querySelector('#matchesTable tbody');
+	let currentRunId = null;
+	const presence = document.getElementById('presence');
+	const vscore = document.getElementById('vscore');
+	const vcolor = document.getElementById('vcolor');
+	const vorb = document.getElementById('vorb');
+
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		submitBtn.disabled = true;
+		submitBtn.textContent = 'Running...';
+		results.style.display = 'none';
+		matchesTableBody.innerHTML = '';
+
+		const fd = new FormData(form);
+		try {
+			const res = await fetch('/upload', { method: 'POST', body: fd });
+			const data = await res.json();
+			if (!res.ok || data.error) throw new Error(data.error || 'Failed');
+
+			results.style.display = 'block';
+			bestSim.textContent = data.best_similarity ?? '-';
+			lastSeen.textContent = data.last_seen_time_sec ?? '-';
+			totalMatches.textContent = data.total_matches ?? 0;
+			procTime.textContent = data.processing_time_sec ?? '-';
+			if (data.query_image_b64) queryImg.src = 'data:image/jpeg;base64,' + data.query_image_b64;
+			if (data.best_image_b64) bestImg.src = 'data:image/jpeg;base64,' + data.best_image_b64;
+			if (data.annotated_video) { downloadVideo.style.display = 'inline'; downloadVideo.href = '/download/' + data.annotated_video; }
+			else { downloadVideo.style.display = 'none'; }
+			if (data.best_image) { downloadBest.style.display = 'inline'; downloadBest.href = '/download/' + data.best_image; }
+			else { downloadBest.style.display = 'none'; }
+			currentRunId = data.run_id || null;
+
+			presence.textContent = data.object_present ? 'Object PRESENT' : 'Object NOT present';
+			vscore.textContent = data.verification_score ?? '-';
+			vcolor.textContent = data.color_similarity_check ?? '-';
+			vorb.textContent = data.orb_similarity_check ?? '-';
+
+			(data.log_rows || []).forEach((r, idx) => {
+				const tr = document.createElement('tr');
+				const snap = currentRunId ? `<img data-lazy="1" data-idx="${idx}" src="" alt="snap" style="max-width:120px; display:none;"/> <button data-idx="${idx}" class="load-snap">View</button>` : '';
+				tr.innerHTML = `<td>${r.time_sec}</td><td>${r.conf}</td><td>${r.class_name}</td><td>${r.final_sim}</td><td>${r.color_sim}</td><td>${snap}</td>`;
+				matchesTableBody.appendChild(tr);
+			});
+
+			matchesTableBody.addEventListener('click', (ev) => {
+				const btn = ev.target.closest('.load-snap');
+				if (!btn || !currentRunId) return;
+				const idx = btn.getAttribute('data-idx');
+				const img = btn.parentElement.querySelector('img');
+				img.src = `/snapshot/${currentRunId}?idx=${idx}`;
+				img.style.display = 'inline-block';
+				btn.textContent = 'Reload';
+			});
+		} catch (err) {
+			alert(err.message || String(err));
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Run';
+		}
+	});
+	</script>
+</body>
+</html>
+
+

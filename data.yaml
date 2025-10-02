@@ -1,0 +1,16 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 3
+names:
+  - Bag
+  - Handle
+  - Straps
+
+roboflow:
+  workspace: project1bag-and-handle-detection
+  project: yv9
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/project1bag-and-handle-detection/yv9/dataset/1

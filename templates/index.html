@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Detection Web App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px 20px;
+            background: #4facfe;
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .file-input-label:hover {
+            background: #3d8bfe;
+            transform: translateY(-2px);
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .config-section {
+            background: #fff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 1px solid #e9ecef;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .config-item label {
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .config-item input, .config-item select {
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .config-item input:focus, .config-item select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 0 auto;
+            font-weight: 600;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .process-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            display: none;
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+            border: 1px solid #e9ecef;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .results-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-card h3 {
+            color: #4facfe;
+            margin-bottom: 15px;
+        }
+
+        .result-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #4facfe;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .matches-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .matches-table th,
+        .matches-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .matches-table th {
+            background: #4facfe;
+            color: white;
+            font-weight: 600;
+        }
+
+        .matches-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        @media (max-width: 768px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .config-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Object Detection Web App</h1>
+            <p>Upload a query image and video to find the last seen location of your object</p>
+        </div>
+
+        <div class="content">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="upload-section">
+                    <div class="form-group">
+                        <label for="query_image">📸 Query Image (Object to find)</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="query_image" name="query_image" class="file-input" accept="image/*" required>
+                            <label for="query_image" class="file-input-label">Choose Query Image</label>
+                        </div>
+                        <div id="query_file_name" class="file-name"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="video">🎥 Video File</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="video" name="video" class="file-input" accept="video/*" required>
+                            <label for="video" class="file-input-label">Choose Video File</label>
+                        </div>
+                        <div id="video_file_name" class="file-name"></div>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3 style="margin-bottom: 20px; color: #333;">⚙️ Detection Configuration</h3>
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label for="frame_stride">Frame Stride</label>
+                            <input type="number" id="frame_stride" name="frame_stride" value="3" min="1" max="10">
+                        </div>
+                        <div class="config-item">
+                            <label for="sim_threshold">Similarity Threshold</label>
+                            <input type="number" id="sim_threshold" name="sim_threshold" value="0.35" min="0" max="1" step="0.01">
+                        </div>
+                        <div class="config-item">
+                            <label for="alpha">Color Similarity Weight</label>
+                            <input type="number" id="alpha" name="alpha" value="1.0" min="0" max="1" step="0.01" disabled>
+                        </div>
+                        <div class="config-item">
+                            <label for="target_classes">Target Classes (comma-separated)</label>
+                            <input type="text" id="target_classes" name="target_classes" placeholder="e.g., Bag, Person">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="process-btn" id="processBtn">
+                    🚀 Process Video
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing video... This may take a few minutes.</p>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <div class="results-header">
+                    <h2>🎯 Detection Results</h2>
+                </div>
+
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>Query Image</h3>
+                        <img id="queryImage" class="result-image" alt="Query Image">
+                    </div>
+                    <div class="result-card">
+                        <h3>Last Seen Location</h3>
+                        <img id="bestMatchImage" class="result-image" alt="Best Match">
+                    </div>
+                </div>
+
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="bestScore">-</div>
+                        <div class="stat-label">Best Similarity Score</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="lastSeenTime">-</div>
+                        <div class="stat-label">Last Seen Time (seconds)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalMatches">-</div>
+                        <div class="stat-label">Total Matches Found</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="processingTime">-</div>
+                        <div class="stat-label">Processing Time</div>
+                    </div>
+                </div>
+
+                <div id="matchesTableContainer" style="display: none;">
+                    <h3 style="margin-bottom: 15px; color: #333;">📊 All Matches</h3>
+                    <table class="matches-table" id="matchesTable">
+                        <thead>
+                            <tr>
+                                <th>Time (s)</th>
+                                <th>Confidence</th>
+                                <th>Class</th>
+                                <th>Similarity</th>
+                                <th>Color Similarity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matchesTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File input handlers
+        document.getElementById('query_image').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name || 'No file selected';
+            document.getElementById('query_file_name').textContent = fileName;
+        });
+
+        document.getElementById('video').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name || 'No file selected';
+            document.getElementById('video_file_name').textContent = fileName;
+        });
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const processBtn = document.getElementById('processBtn');
+            const loading = document.getElementById('loading');
+            const resultsSection = document.getElementById('resultsSection');
+            
+            // Show loading
+            processBtn.disabled = true;
+            processBtn.textContent = '⏳ Processing...';
+            loading.style.display = 'block';
+            resultsSection.style.display = 'none';
+            
+            try {
+                const startTime = Date.now();
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                const endTime = Date.now();
+                const processingTime = ((endTime - startTime) / 1000).toFixed(2);
+                
+                if (data.success) {
+                    displayResults(data, processingTime);
+                } else {
+                    showError(data.error || 'An error occurred during processing');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                processBtn.disabled = false;
+                processBtn.textContent = '🚀 Process Video';
+                loading.style.display = 'none';
+            }
+        });
+
+        function displayResults(data, processingTime) {
+            const results = data.results;
+            
+            // Display images
+            if (data.query_image) {
+                document.getElementById('queryImage').src = 'data:image/jpeg;base64,' + data.query_image;
+            }
+            if (data.best_match_image) {
+                document.getElementById('bestMatchImage').src = 'data:image/jpeg;base64,' + data.best_match_image;
+            }
+            
+            // Display stats
+            document.getElementById('bestScore').textContent = results.best_score || 'N/A';
+            document.getElementById('lastSeenTime').textContent = results.best_time || 'N/A';
+            document.getElementById('totalMatches').textContent = results.total_matches || 0;
+            document.getElementById('processingTime').textContent = processingTime + 's';
+            
+            // Display matches table
+            if (results.matches && results.matches.length > 0) {
+                const tableBody = document.getElementById('matchesTableBody');
+                tableBody.innerHTML = '';
+                
+                results.matches.forEach(match => {
+                    const row = tableBody.insertRow();
+                    row.innerHTML = `
+                        <td>${match.time_sec}</td>
+                        <td>${match.confidence}</td>
+                        <td>${match.class_name}</td>
+                        <td>${match.final_sim}</td>
+                        <td>${match.color_sim}</td>
+                    `;
+                });
+                
+                document.getElementById('matchesTableContainer').style.display = 'block';
+            }
+            
+            // Show results
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            
+            const content = document.querySelector('.content');
+            content.insertBefore(errorDiv, content.firstChild);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

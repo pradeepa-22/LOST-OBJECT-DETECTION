@@ -1,0 +1,50 @@
+# Enhanced Object Detection System Requirements
+
+## Core Dependencies
+torch>=1.9.0
+torchvision>=0.10.0
+opencv-python>=4.5.0
+numpy>=1.21.0
+Pillow>=8.3.0
+flask>=2.0.0
+werkzeug>=2.0.0
+
+## Computer Vision & AI
+clip-by-openai>=1.0
+ultralytics>=8.0.0
+scikit-learn>=1.0.0
+scipy>=1.7.0
+
+## Data Visualization & Analysis
+matplotlib>=3.4.0
+seaborn>=0.11.0
+pandas>=1.3.0
+plotly>=5.0.0
+
+## Web Interface & UI
+bootstrap>=5.1.0
+chart.js>=3.0.0
+font-awesome>=6.0.0
+
+## Additional Utilities
+tqdm>=4.62.0
+joblib>=1.1.0
+pathlib2>=2.3.0
+dataclasses>=0.6.0
+
+## Development & Testing
+pytest>=6.2.0
+pytest-cov>=2.12.0
+black>=21.0.0
+flake8>=3.9.0
+
+## Optional GPU Support
+# Uncomment for CUDA support
+# torch-audio>=0.9.0
+# torchaudio>=0.9.0
+
+## System Requirements
+# Python 3.8+
+# CUDA 11.0+ (optional, for GPU acceleration)
+# 8GB+ RAM recommended
+# Modern CPU with AVX support
